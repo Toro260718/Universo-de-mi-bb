@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Galaxia con Sistema Solar</title>
+<style>
+  /* Reset básico */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    background: radial-gradient(ellipse at center, #071329 0%, #000615 60%, #000000 100%);
+    color: #e6f6ff;
+    overflow: hidden;
+  }
+
+  /* ---------- Galaxia (tu código original resumido) ---------- */
+  .space {
+    position: relative;
+    width: 100%;
+    height: 100vh;
+    perspective: 800px;
+    overflow: hidden;
+  }
+  .nebulosa {
+    position: absolute;
+    inset: -12% -12% -12% -12%;
+    background:
+      radial-gradient(50% 35% at 15% 30%, rgba(123,58,255,0.30), transparent 35%),
+      radial-gradient(60% 40% at 80% 60%, rgba(0,200,255,0.22), transparent 45%),
+      radial-gradient(40% 30% at 50% 50%, rgba(255,130,200,0.18), transparent 40%);
+    filter: blur(60px) saturate(220%);
+    z-index: 0;
+    pointer-events: none;
+  }
+  .stars { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+  .star { position: absolute; border-radius:50%; background: white; opacity:.9; box-shadow:0 0 6px rgba(255,255,255,.9);
+          transform: translateZ(0); animation: twinkle linear infinite; }
+  @keyframes twinkle {
+    0% { opacity: .2; transform: scale(.8); } 50% { opacity:1; transform: scale(1.2); } 100% { opacity:.2; transform: scale(.9); }
+  }
+
+  /* Mensajes flotantes (resumido) */
+  .messages { position:absolute; inset:0; z-index:2; pointer-events:none; }
+  .message {
+    position:absolute; left:50%; transform:translateX(-50%);
+    padding:10px 16px; border-radius:999px;
+    background: linear-gradient(135deg, rgba(255,255,255,0.06), rgba(255,255,255,0.03));
+    border: 1px solid rgba(255,255,255,0.12);
+    color:#e8f8ff; font-weight:600; font-size:16px;
+    backdrop-filter: blur(4px); box-shadow:0 4px 20px rgba(0,0,0,0.5);
+    white-space:nowrap; pointer-events:auto;
+    animation: floatUp 8s cubic-bezier(.2,.8,.2,1) forwards, sway 4s ease-in-out infinite;
+  }
+  @keyframes floatUp {
+    0% { opacity:0; transform:translateX(-50%) translateY(0) scale(.98); }
+    10% { opacity:1; transform:translateX(-50%) translateY(-20px) scale(1); }
+    80% { opacity:1; transform:translateX(-50%) translateY(-220px) scale(1); }
+    100% { opacity:0; transform:translateX(-50%) translateY(-280px) scale(.98); }
+  }
+  @keyframes sway {
+    0% { transform: translateX(-50%) rotate(-1deg); }
+    50% { transform: translateX(-46%) rotate(2deg); }
+    100% { transform: translateX(-50%) rotate(-1deg); }
+  }
+
+  /* ---------- Sistema Solar ---------- */
+  /* contenedor del sistema solar: lo colocamos encima de la galaxia (zona superior derecha por ejemplo) */
+  .solar-wrapper {
+    position: absolute;
+    right: 6%;
+    top: 8%;
+    width: 520px;
+    height: 520px;
+    z-index: 3; /* encima de estrellas y nebulosa */
+    pointer-events: auto;
+    transform: translateZ(0);
+  }
+
+  .solar {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    /* ligeramente translúcido para ver la nebulosa detrás */
+    background: radial-gradient(circle at 50% 50%, rgba(255,255,255,0.02), rgba(0,0,0,0));
+    overflow: visible;
+  }
+
+  /* Centro: El Sol */
+  .sun {
+    position: absolute;
+    left: 50%; top: 50%;
+    width: 84px; height: 84px;
+    margin-left: -42px; margin-top: -42px;
+    background: radial-gradient(circle at 30% 30%, #fff2b8 0%, #ffb74d 30%, #ff8a00 60%, #ff6b00 100%);
+    border-radius: 50%;
+    box-shadow: 0 0 60px rgba(255,150,40,0.6), inset 0 0 18px rgba(255,255,255,0.6);
+    z-index: 6;
+    cursor: pointer;
+  }
+  .sun::after {
+    content: ""; position:absolute; inset:-30%; border-radius:50%;
+    background: radial-gradient(circle, rgba(255,140,40,0.08), transparent 40%);
+    filter: blur(18px);
+    z-index: -1;
+  }
+
+  /* Orbits (contornos invisibles o visibles según prefieras) */
+  .orbit {
+    position: absolute;
+    left: 50%; top: 50%;
+    transform: translate(-50%,-50%);
+    border-radius: 50%;
+    pointer-events: none;
+  }
+  .orbit.visible {
+    border: 1px dashed rgba(255,255,255,0.03);
+  }
+
+  /* Cada planeta se coloca dentro de un contenedor que rota.
+     El contenedor .orbit-anim se centra en el Sol y rota con animation.
+     Dentro va .planet posicionado hacia la derecha (top:50%; left:100%; transform translateY(-50%)).
+  */
+  .orbit-anim {
+    position: absolute;
+    left: 50%; top: 50%;
+    transform-origin: center center;
+    transform: translate(-50%,-50%) rotate(0deg);
+    border-radius: 50%;
+  }
+  .planet {
+    position: absolute;
+    top: 50%;
+    left: 100%;
+    transform: translate(-50%,-50%);
+    border-radius: 50%;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+    cursor: pointer;
+    transition: transform .18s ease, box-shadow .18s ease;
+  }
+  .planet:hover { transform: translate(-50%,-50%) scale(1.18); box-shadow: 0 6px 18px rgba(0,0,0,0.6); }
+
+  /* Animaciones de rotación para cada órbita (velocidades ficticias para apariencia) */
+  .orbit-anim.mercury { width: 120px; height: 120px; animation: rotMerc 6s linear infinite; }
+  .orbit-anim.venus   { width: 160px; height: 160px; animation: rotVen 10s linear infinite; }
+  .orbit-anim.earth   { width: 210px; height: 210px; animation: rotEarth 14s linear infinite; }
+  .orbit-anim.mars    { width: 260px; height: 260px; animation: rotMars 20s linear infinite; }
+  .orbit-anim.jupiter { width: 330px; height: 330px; animation: rotJup 34s linear infinite; }
+  .orbit-anim.saturn  { width: 410px; height: 410px; animation: rotSat 46s linear infinite; }
+
+  @keyframes rotMerc { from { transform: translate(-50%,-50%) rotate(0deg);} to { transform: translate(-50%,-50%) rotate(360deg);} }
+  @keyframes rotVen  { from { transform: translate(-50%,-50%) rotate(0deg);} to { transform: translate(-50%,-50%) rotate(-360deg);} }
+  @keyframes rotEarth{ from { transform: translate(-50%,-50%) rotate(0deg);} to { transform: translate(-50%,-50%) rotate(360deg);} }
+  @keyframes rotMars { from { transform: translate(-50%,-50%) rotate(0deg);} to { transform: translate(-50%,-50%) rotate(-360deg);} }
+  @keyframes rotJup  { from { transform: translate(-50%,-50%) rotate(0deg);} to { transform: translate(-50%,-50%) rotate(360deg);} }
+  @keyframes rotSat  { from { transform: translate(-50%,-50%) rotate(0deg);} to { transform: translate(-50%,-50%) rotate(-360deg);} }
+
+  /* Tamaños y colores de planetas (estilizados, no a escala real) */
+  .planet.mercury { width: 8px; height: 8px; background: linear-gradient(135deg,#bdbdbd,#9e9e9e); }
+  .planet.venus   { width: 14px; height: 14px; background: linear-gradient(135deg,#e8d29b,#caa35e); }
+  .planet.earth   { width: 16px; height: 16px; background: linear-gradient(135deg,#6fb3ff,#3b8bd6); box-shadow: 0 0 8px rgba(60,160,255,0.25); }
+  .planet.mars    { width: 12px; height: 12px; background: linear-gradient(135deg,#ff8a65,#d94f2b); }
+  .planet.jupiter { width: 28px; height: 28px; background: linear-gradient(135deg,#f0c27b,#c27b2a); box-shadow: 0 0 10px rgba(200,140,80,0.12); }
+  .planet.saturn  { width: 22px; height: 22px; background: linear-gradient(135deg,#f6e6b8,#caa86a); }
+
+  /* Anillo de Saturno */
+  .planet.saturn::before {
+    content: "";
+    position: absolute;
+    left: 50%; top: 50%;
+    transform: translate(-50%,-50%) rotate(20deg);
+    width: 44px; height: 18px;
+    border-radius: 50%;
+    border: 2px solid rgba(200,150,100,0.65);
+    background: linear-gradient(90deg, rgba(255,255,255,0.04), rgba(0,0,0,0.04));
+    box-shadow: 0 0 18px rgba(200,150,100,0.06);
+    z-index: -1;
+  }
+
+  /* La Luna de la Tierra */
+  .moon {
+    width: 6px; height:6px;
+    background: linear-gradient(135deg,#e6e6e6,#bdbdbd);
+    border-radius:50%;
+    position:absolute;
+    top:50%; left:100%;
+    transform: translate(14px,-50%);
+    box-shadow: 0 1px 6px rgba(0,0,0,0.5);
+  }
+  /* el contenedor de la luna rota en torno a la tierra */
+  .earth-moon-anim { position:absolute; left:100%; top:50%; transform: translate(-50%,-50%); animation: moonOrbit 3.6s linear infinite; pointer-events:none; }
+  @keyframes moonOrbit { from { transform: translate(-50%,-50%) rotate(0deg);} to { transform: translate(-50%,-50%) rotate(360deg);} }
+
+  /* Tooltip modal para mostrar info del planeta */
+  .planet-info {
+    position: fixed;
+    left: 50%; top: 50%;
+    transform: translate(-50%,-50%) scale(.98);
+    background: linear-gradient(180deg, rgba(12,12,20,0.96), rgba(6,6,12,0.96));
+    border: 1px solid rgba(255,255,255,0.06);
+    padding: 14px 18px;
+    border-radius: 12px;
+    z-index: 9999;
+    color: #eaf6ff;
+    min-width: 220px;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.6);
+    display: none;
+  }
+  .planet-info h3 { margin-bottom: 6px; font-size: 18px; }
+  .planet-info p { font-size: 14px; opacity: 0.9; margin-bottom: 6px; }
+  .planet-info .close { margin-top: 8px; display:inline-block; padding:6px 10px; border-radius:8px; background: rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.03); cursor:pointer; }
+
+  /* Responsividad del sistema solar para pantallas pequeñas */
+  @media (max-width: 900px) {
+    .solar-wrapper { right: 4%; top: 6%; width: 380px; height: 380px; }
+    .sun { width: 64px; height:64px; margin-left:-32px; margin-top:-32px; }
+  }
+  @media (max-width: 520px) {
+    /* esconder el sistema solar en pantallas muy pequeñas o reducir mucho */
+    .solar-wrapper { display: none; }
+  }
+
+  /* Pequeño hint */
+  .hint { position:absolute; left:12px; top:12px; z-index:5; font-size:13px; color:rgba(230,246,255,.9);
+          background: rgba(0,0,0,0.18); padding:6px 10px; border-radius:8px; border:1px solid rgba(255,255,255,0.04); }
+
+  /* UI inferior (desde tu código original) */
+  .ui {
+    position: absolute; left:50%; transform:translateX(-50%); bottom:24px; z-index:4;
+    display:flex; gap:8px; align-items:center;
+    background: rgba(0,0,0,0.25); padding:8px; border-radius:999px;
+    border:1px solid rgba(255,255,255,0.06); backdrop-filter: blur(4px);
+    pointer-events:auto;
+  }
+  .ui input { min-width:240px; padding:8px 10px; border-radius:999px; outline:none; border:1px solid rgba(255,255,255,0.06); background:rgba(255,255,255,0.02); color:#e6f6ff; }
+  .ui button { padding:8px 12px; border-radius:999px; border:none; cursor:pointer; background: linear-gradient(90deg,#6b5bff,#00c8ff); color:white; font-weight:700; }
+
+</style>
+</head>
+<body>
+  <div class="space" id="space">
+    <div class="nebulosa"></div>
+
+    <!-- Estrellas generadas dinámicamente -->
+    <div class="stars" id="stars"></div>
+
+    <!-- Mensajes flotantes -->
+    <div class="messages" id="messages">
+      <div class="message accent" style="left:12%; top:72%; animation-delay: 0.5s;">Eres mi universo❣️, y mi razón de ser❤️‍🔥</div>
+      <div class="message small" style="left:78%; top:80%; animation-delay: 1.2s;">✨ Te amo muchisimo mi vida❣️</div>
+      <div class="message big accent" style="left:40%; top:85%; animation-delay: 2s;">Eres la niña de mis sueños💖❤️</div>
+    </div>
+
+    <!-- UI para crear mensajes -->
+    <div class="ui" style="pointer-events:auto;">
+      <input id="msgInput" placeholder="Escribe un mensaje..." />
+      <button id="sendBtn">Enviar</button>
+      <button id="randomBtn" title="Mensajes aleatorios">🎲</button>
+    </div>
+
+    <div class="hint">Clic en un planeta para ver info • Click en fondo para lanzar símbolos</div>
+
+    <!-- ---------- SISTEMA SOLAR (encima a la derecha) ---------- -->
+    <div class="solar-wrapper" aria-hidden="false">
+      <div class="solar" id="solar">
+
+        <!-- El Sol -->
+        <div class="sun" data-name="Sol" data-info="Tú eres mi estrella favorita❤️‍🩹💫."> </div>
+
+        <!-- Órbitas y planetas (contenedores con animación) -->
+        <div class="orbit orbit-1 visible" style="width:120px;height:120px; left:50%; top:50%; transform: translate(-50%,-50%);"></div>
+        <div class="orbit-anim mercury" style="">
+          <div class="planet mercury" data-name="Mercurio" data-info="Eres la niña de mis sueños, sin ti no soy nada💘."></div>
+        </div>
+
+        <div class="orbit orbit-2 visible" style="width:160px;height:160px; left:50%; top:50%; transform: translate(-50%,-50%);"></div>
+        <div class="orbit-anim venus" style="">
+          <div class="planet venus" data-name="Venus" data-info="Como tu no hay dos."></div>
+        </div>
+
+        <div class="orbit orbit-3 visible" style="width:210px;height:210px; left:50%; top:50%; transform: translate(-50%,-50%);"></div>
+        <div class="orbit-anim earth" style="">
+          <div class="planet earth" data-name="Tierra" data-info="Mi lugar seguro son tus brazos😽.">
+            <!-- contenedor de la luna que rota alrededor de la Tierra -->
+            <div class="earth-moon-anim" style="left:100%; top:50%;">
+              <div class="moon"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="orbit orbit-4 visible" style="width:260px;height:260px; left:50%; top:50%; transform: translate(-50%,-50%);"></div>
+        <div class="orbit-anim mars" style="">
+          <div class="planet mars" data-name="Marte" data-info="Desde que llegaste a mi vida, todo es mejor🌠."></div>
+        </div>
+
+        <div class="orbit orbit-5 visible" style="width:330px;height:330px; left:50%; top:50%; transform: translate(-50%,-50%);"></div>
+        <div class="orbit-anim jupiter" style="">
+          <div class="planet jupiter" data-name="Júpiter" data-info="Eres tan perfecta con unos ojitos tan hermosos que me encantas💕✨."></div>
+        </div>
+
+        <div class="orbit orbit-6 visible" style="width:410px;height:410px; left:50%; top:50%; transform: translate(-50%,-50%);"></div>
+        <div class="orbit-anim saturn" style="">
+          <div class="planet saturn" data-name="Saturno" data-info="Contigo quiero demostrarles a todos que el amor si existe💫❤️‍🩹."></div>
+        </div>
+
+      </div><!-- /.solar -->
+    </div><!-- /.solar-wrapper -->
+
+    <!-- Modal / tooltip de info -->
+    <div class="planet-info" id="planetInfo" role="dialog" aria-modal="true">
+      <h3 id="pName">Planeta</h3>
+      <p id="pDesc">Descripción...</p>
+      <div style="text-align:right;"><button class="close" id="closeInfo">Cerrar</button></div>
+    </div>
+
+  </div><!-- /.space -->
+
+<script>
+/* ---------- Generador de estrellas (igual que el ejemplo anterior) ---------- */
+(function makeStars() {
+  const container = document.getElementById('stars');
+  const starCount = Math.round(window.innerWidth * window.innerHeight / 9000);
+  for (let i = 0; i < starCount; i++) {
+    const s = document.createElement('span');
+    s.className = 'star';
+    const size = (Math.random() * 1.8) + 0.3;
+    s.style.width = `${size}px`;
+    s.style.height = `${size}px`;
+    s.style.top = `${Math.random() * 100}%`;
+    s.style.left = `${Math.random() * 100}%`;
+    s.style.opacity = (0.15 + Math.random() * 0.9).toFixed(2);
+    const duration = (2 + Math.random() * 4).toFixed(2) + 's';
+    const delay = (Math.random() * 6).toFixed(2) + 's';
+    s.style.animationDuration = duration;
+    s.style.animationDelay = delay;
+    if (Math.random() > 0.98) s.style.boxShadow = '0 0 10px rgba(255,255,255,0.95)';
+    container.appendChild(s);
+  }
+})();
+
+/* ---------- Mensajes flotantes (igual) ---------- */
+const messagesContainer = document.getElementById('messages');
+function addMessage(text, options = {}) {
+  const m = document.createElement('div');
+  m.className = 'message';
+  if (options.size) m.classList.add(options.size);
+  if (options.accent) m.classList.add('accent');
+  const left = options.left ?? (10 + Math.random() * 80);
+  const top  = options.top  ?? (60 + Math.random() * 30);
+  m.style.left = left + '%';
+  m.style.top  = top + '%';
+  const delay = (options.delay ?? (Math.random() * 1.5)).toFixed(2);
+  m.style.animationDelay = delay + 's';
+  if (options.duration) {
+    m.style.animationDuration = options.duration + 's, 4s';
+  } else {
+    m.style.animationDuration = (7 + Math.random() * 4).toFixed(2) + 's, 4s';
+  }
+  m.textContent = text;
+  messagesContainer.appendChild(m);
+  const totalDuration = parseFloat(m.style.animationDuration.split(',')[0]) * 1000 + 800;
+  setTimeout(() => m.remove(), totalDuration);
+}
+document.getElementById('sendBtn').addEventListener('click', () => {
+  const input = document.getElementById('msgInput');
+  if (!input.value.trim()) return;
+  addMessage(input.value.trim(), { accent: Math.random() > 0.5 });
+  input.value = '';
+});
+document.getElementById('randomBtn').addEventListener('click', () => {
+  const phrases = [
+    'Esto es para ti corazón ✨',
+    'Estoy orgulloso de ti❤️‍🩹',
+    'Te amo con locura😽',
+    'Me encantas💕',
+    'Eres muy hermosa y perfecta💘',
+    'Te apoyaré siempre bb❤️‍🔥',
+    'Eres mi prioridad y mi mayor tesoro💖',
+    'Tus ojitos son las puertas al cielo🌠💕'
+  ];
+  addMessage(phrases[Math.floor(Math.random() * phrases.length)], { size: Math.random()>0.6? 'big' : 'small', accent: Math.random()>0.5 });
+});
+document.getElementById('msgInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') document.getElementById('sendBtn').click();
+});
+
+/* Click en el lienzo crea símbolo flotante */
+document.getElementById('space').addEventListener('click', (e) => {
+  const ui = document.querySelector('.ui');
+  if (ui.contains(e.target)) return;
+  const phrases = ['✦', '✨', '💫', '🌌', '🌠'];
+  const text = phrases[Math.floor(Math.random() * phrases.length)];
+  const rect = e.currentTarget.getBoundingClientRect();
+  const leftPct = ((e.clientX - rect.left) / rect.width) * 100;
+  addMessage(text, { left: leftPct, top: 90, accent: true, duration: 6 + Math.random()*3 });
+});
+
+/* ---------- Interacción con el sistema solar ---------- */
+const infoBox = document.getElementById('planetInfo');
+const nameEl = document.getElementById('pName');
+const descEl = document.getElementById('pDesc');
+const closeBtn = document.getElementById('closeInfo');
+
+// abrir info cuando se hace clic en un planeta o el Sol
+document.querySelectorAll('.planet, .sun').forEach(el => {
+  el.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    const name = el.dataset.name || 'Objeto';
+    const info = el.dataset.info || 'Información no disponible.';
+    nameEl.textContent = name;
+    descEl.textContent = info;
+    infoBox.style.display = 'block';
+    // simple efecto de entrada
+    infoBox.style.transform = 'translate(-50%,-50%) scale(1)';
+  });
+});
+
+// cerrar modal
+closeBtn.addEventListener('click', () => {
+  infoBox.style.display = 'none';
+});
+
+// cerrar si clic fuera del modal
+window.addEventListener('click', (e) => {
+  if (infoBox.style.display === 'block') {
+    // si el click es fuera del modal (no sobre infoBox)
+    if (!infoBox.contains(e.target)) infoBox.style.display = 'none';
+  }
+});
+
+// Evitar que el sistema solar capture clics que quieres para lanzar mensajes
+document.querySelector('.solar-wrapper').addEventListener('click', (e) => {
+  // permitir clicks en planetas (ya manejado), pero evitar que suba mensaje del fondo
+  e.stopPropagation();
+});
+
+/* Ajustes al redimensionar (opcional) */
+window.addEventListener('resize', () => {
+  // aquí podrías recalcular cosas si quieres; por ahora nada crítico
+});
+
+</script>
+</body>
+</html>
